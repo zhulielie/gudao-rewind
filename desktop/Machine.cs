@@ -111,13 +111,14 @@ internal sealed class Machine : FrameworkElement {
             c.DrawLine(pen,new Point(383,617),new Point(402,636));
             c.DrawLine(pen,new Point(417,617),new Point(398,636));
             Words(c,"把文件拖进来",400,707,500,44,"#FFFEF4");
-            Words(c,"点火  ·  "+Options.Modes[(int)Mode],400,769,486,30,Mode==FireMode.Permanent?"#ffac86":"#9dd2d6",false);
+            Words(c,Mode==FireMode.Preview?"松手暂存，按「后悔」还原":"点火  ·  "+Options.Modes[(int)Mode],400,769,486,30,Mode==FireMode.Permanent?"#ffac86":"#9dd2d6",false);
         } else if(ash&&!Reverse) {
-            Words(c,!Committed?"火是特效":Mode==FireMode.Permanent?"已永久删除":"已移入回收站",400,655,482,46,"#ffbc88");
-            Words(c,!Committed?"原文件还在暂存区":Mode==FireMode.Permanent?"无法用后悔键恢复":"可在系统回收站还原",400,726,504,32,"#fff5e6");
+            Words(c,!Committed?"文件还在暂存区":Mode==FireMode.Permanent?"已永久删除":"已移入回收站",400,655,482,46,"#ffbc88");
+            Words(c,!Committed?"按「后悔」放回原处":Mode==FireMode.Permanent?"无法用后悔键恢复":"可在系统回收站还原",400,726,504,32,"#fff5e6");
         } else if(t==3.4&&!Reverse&&!Committed) {
-            Words(c,DocName,400,624,470,30,"#fffef0");
-            Words(c,"点火  ·  "+Options.Modes[(int)Mode],400,675,470,32,Mode==FireMode.Permanent?"#ffae86":"#8ff9d1");
+            c.DrawRoundedRectangle(B("#DA11232F"),null,new Rect(147,580,506,88),15,15);
+            Words(c,DocName,400,603,470,30,"#fffef0");
+            Words(c,Mode==FireMode.Preview?"点火后仍可还原":"点火  ·  "+Options.Modes[(int)Mode],400,643,470,32,Mode==FireMode.Permanent?"#ffae86":"#8ff9d1");
         } else if(Returned) {
             Words(c,"已放回原位置",400,686,498,44,"#97ffda");
         }
@@ -125,7 +126,7 @@ internal sealed class Machine : FrameworkElement {
             c.DrawRoundedRectangle(B("#ee192834"),null,new Rect(133,607,534,148),24,24);
             Words(c,Info,400,682,508,31,"#ffdf94");
         }
-        string led=Over?"松手暂存":Reverse?"正在复原":Returned?"已放回":Committed?(Mode==FireMode.Permanent?"已删除":"已回收"):cutting?"正在碎纸":burning?"点火特效":
+        string led=Over?"松手暂存":Reverse?"正在复原":Returned?"已放回":Committed?(Mode==FireMode.Permanent?"已删除":"已回收"):cutting?"正在碎纸":burning?"正在点火":
             Count>0?"暂存 "+Count+" 件":"等你投喂";
         var color=(burning||cutting)?"#ffc464":"#8ff9d1";
         c.DrawEllipse(B(color),null,new Point(471,463),6,6);

@@ -12,7 +12,9 @@ internal enum FireMode { Preview, RecycleBin, Permanent }
 internal sealed class Options {
     public int Theme;
     public FireMode Mode;
-    public static readonly string[] Modes={"只放特效","移入回收站","永久删除"};
+    public static readonly string[] Modes={"保留文件","移入回收站","永久删除"};
+    // 保持 v1.1 的设置文件兼容。界面只使用 Modes。
+    static readonly string[] ModeKeys={"只放特效","移入回收站","永久删除"};
     public static readonly string[] Caps={"深空蓝","珍珠白","松石绿","樱花汽水","午夜霓虹","胡桃木","极地冰川","熊猫团子","重工黄"};
     readonly string file;
     public Options(string root) {
@@ -22,13 +24,13 @@ internal sealed class Options {
             if(!File.Exists(file))return;
             var data=File.ReadAllLines(file);
             if(data.Length!=2)return;
-            int n=Array.IndexOf(Caps,data[0]),m=Array.IndexOf(Modes,data[1]);
+            int n=Array.IndexOf(Caps,data[0]),m=Array.IndexOf(ModeKeys,data[1]);
             if(n>=0&&m>=0){Theme=n;Mode=(FireMode)m;}
         } catch(IOException){} catch(UnauthorizedAccessException){}
     }
     public void Save(int theme,FireMode mode) {
         string next=file+Guid.NewGuid().ToString("N");
-        File.WriteAllLines(next,new[]{Caps[theme],Modes[(int)mode]});
+        File.WriteAllLines(next,new[]{Caps[theme],ModeKeys[(int)mode]});
         if(File.Exists(file)) File.Replace(next,file,null); else File.Move(next,file);
         Mode=mode;Theme=theme;
     }

@@ -21,11 +21,11 @@
 
 ## 点火会发生什么
 
-右键机身，打开 **点火模式**。机器正面会显示当前选择。每次点火只操作当前显示的一个文件。
+右键机身，打开 **点火模式**。默认保留文件，点火后也能按「后悔」还原。升级会沿用原来的点火模式。每次点火只操作当前显示的一件。
 
 | 模式 | 点击点火后 | 怎样恢复 |
 | --- | --- | --- |
-| 只放特效（默认） | 播放火焰，文件留在暂存区 | 按后悔或打开记录 |
+| 保留文件（默认） | 文件留在暂存区 | 按后悔或打开记录 |
 | 移入回收站 | 确认后先按原名放回原位置，再调用 Windows 回收站 | 右键打开系统回收站，选择还原 |
 | 永久删除 | 核对原路径，在弹窗中长按 2 秒，跳过回收站删除暂存的那一份 | 程序无法撤回，提前松手可中止确认 |
 
@@ -63,4 +63,4 @@ python -m pip install playwright
 
 ---
 
-**English** · A portable Windows desktop shredder with a reversible local stash. Drop one local file, then undo or choose an optional action. Fire is visual by default. Recycling requires confirmation. Permanent deletion requires a two-second hold and cannot be undone by the app. This is not a secure eraser.
+**English** · A portable Windows desktop shredder with a reversible local stash. Drop one local file, then undo or choose an optional action. By default, files stay in the stash after you press Fire. Recycling requires confirmation. Permanent deletion requires a two-second hold and cannot be undone by the app. This is not a secure eraser.

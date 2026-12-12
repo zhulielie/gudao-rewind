@@ -26,6 +26,18 @@ class Harness {
         b.Render(vis);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));
         using(var s=File.Create(Path.Combine(dest,name+".png")))png.Save(s);
+        if(name=="idle"||name=="held"||name=="ashes"){
+            var front=new DrawingVisual();
+            using(var c=front.RenderOpen()){
+                c.PushTransform(new TranslateTransform(-80,-305));
+                face.Draw(c);
+                c.Pop();
+            }
+            var panel=new RenderTargetBitmap(640,660,96,96,PixelFormats.Pbgra32);
+            panel.Render(front);
+            var image=new PngBitmapEncoder();image.Frames.Add(BitmapFrame.Create(panel));
+            using(var file=File.Create(Path.Combine(dest,name+"-front.png")))image.Save(file);
+        }
     }
     static void Record(Gadget g,string sample) {
         const int W=1600,H=2000;
@@ -76,7 +88,7 @@ class Harness {
             Reject(()=>g.Accept(Dropped(@"\\test.invalid\share\file.txt")),"reject network path without access");
             g.Accept(Dropped(p));g.Face.Time=.18;Snap(g.Face,"paper");
             Require(!File.Exists(p)&&File.ReadAllBytes(g.Store.List()[0].Data).SequenceEqual(bytes),"hold bytes");
-            g.Face.Time=1.7;Snap(g.Face,"cut");g.Finish();g.Fire();g.Face.Time=4.6;Snap(g.Face,"fire");g.Finish();Snap(g.Face,"ashes");
+            g.Face.Time=1.7;Snap(g.Face,"cut");g.Finish();Snap(g.Face,"held");g.Fire();g.Face.Time=4.6;Snap(g.Face,"fire");g.Finish();Snap(g.Face,"ashes");
             Require(File.ReadAllBytes(g.Store.List()[0].Data).SequenceEqual(bytes),"fire does not delete");
             g.Close();
             g=new Gadget(root);
@@ -99,6 +111,12 @@ class Harness {
             g.Close();
             var test=new Gadget(root);
             Require(test.Face.Mode==FireMode.Preview,"initial mode is effects only");
+            string prefs=Path.Combine(dir,"preferences-v1.txt");
+            File.WriteAllLines(prefs,new[]{"熊猫团子","只放特效"});
+            var legacy=new Options(root);
+            Require(legacy.Theme==7&&legacy.Mode==FireMode.Preview&&Options.Modes[0]=="保留文件","old preferences and new label");
+            legacy.Save(7,FireMode.Preview);
+            Require(File.ReadAllLines(prefs)[1]=="只放特效","roundtrip for older clients");
             test.Configure(1,FireMode.Permanent);
             Snap(test.Face,"white");test.Close();
             test=new Gadget(root);
@@ -151,7 +169,7 @@ class Harness {
             Require(gallery.Tiles.Children.Count==Options.Caps.Length,"gallery count");
             var body=(FrameworkElement)gallery.Content;
             body.Measure(new Size(630,684));body.Arrange(new Rect(0,0,630,684));body.UpdateLayout();
-            var thumb=new RenderTargetBitmap(1260,1368,192,192,PixelFormats.Pbgra32);thumb.Render(body);
+            var thumb=new RenderTargetBitmap(856,930,96.0*856/630,96.0*930/684,PixelFormats.Pbgra32);thumb.Render(body);
             var galleryImage=new PngBitmapEncoder();galleryImage.Frames.Add(BitmapFrame.Create(thumb));
             using(var output=File.Create(Path.Combine(dest,"picker.png")))galleryImage.Save(output);
             gallery.Close();test.Close();

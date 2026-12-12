@@ -11,6 +11,9 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 
+[assembly: AssemblyFileVersion("1.1.1.0")]
+[assembly: AssemblyInformationalVersion("1.1.1")]
+
 namespace Gudao {
 internal sealed class Gadget : Window {
     internal readonly Vault Store;
@@ -233,7 +236,7 @@ internal sealed class Gadget : Window {
                 var p=pair;Item(m,p.Item1,delegate{Resize(p.Item2);}).IsChecked=Width==p.Item2;
             }
             m.Items.Add(new Separator());
-            Item(m,"用法和文件去向",delegate{MessageBox.Show(this,"拖入一个与暂存区同盘的本地文件，按「后悔」放回原位置。「记录」中能选择旧文件。\n\n点火只作用于当前显示的一件。特效模式可撤回，移入回收站后从系统还原，永久删除需在确认框长按 2 秒，无法撤回。\n\n暂存位置\n"+Store.Root,"后悔牌碎纸机");});
+            Item(m,"用法和文件去向",delegate{MessageBox.Show(this,"拖入一个与暂存区同盘的本地文件，按「后悔」放回原位置。「记录」中能选择旧文件。\n\n点火只作用于当前显示的一件。默认保留文件，点火后仍可按「后悔」还原，移入回收站后从系统还原，永久删除需在确认框长按 2 秒，无法撤回。\n\n暂存位置\n"+Store.Root,"后悔牌碎纸机");});
             Item(m,"退出",Close);
         }
         m.IsOpen=true;
