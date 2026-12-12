@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>后悔牌碎纸机 · 鼓捣星球</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#0d141e;color:#eff4f8;font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 69% 44%,#28415188,transparent 49%),radial-gradient(ellipse at 73% 95%,#55322255,transparent 40%),#0e1620;position:relative;isolation:isolate}
+body:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d6edff1c .95px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(140deg,transparent 5%,#000 63%,transparent);z-index:-1}
+header,footer{max-width:1400px;margin:auto;padding:0 5vw;display:flex;justify-content:space-between;align-items:center}
+header{height:80px}footer{height:55px;color:#98a7b8;font-size:13px;letter-spacing:.5px}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.brand,.pill{display:flex;align-items:center;gap:11px}.brand{font-weight:bold;font-size:19px;letter-spacing:2px}.brand svg{stroke:none;fill:initial;width:48px;height:48px}
+button,input{font:inherit;color:inherit}.pill,button{border:0;background:none;cursor:pointer}button{touch-action:manipulation}
+.pill{color:#cad6de;font-size:14px;padding:9px 14px;border-radius:40px;background:#263140;border:1px solid #415060;gap:7px}.pill svg{width:18px;height:18px}
+main{margin:auto;min-height:calc(100svh - 135px);max-width:1260px;display:flex;align-items:center;justify-content:space-between;padding:0 5vw}
+aside{flex:0 0 41%;max-width:408px;z-index:1}
+.kicker{font:bold 13px Consolas,monospace;letter-spacing:2.4px;color:#ff905e;margin-bottom:20px;display:flex;align-items:center;gap:12px}.kicker:before{content:"";width:28px;height:4px;background:#ff7536}
+h1{font-size:clamp(60px,6.25vw,96px);line-height:1.1;margin:0;letter-spacing:-.045em;color:#fff9e9}
+h1 span{color:#ff7734;display:block}
+p{color:#bac6d2;line-height:1.85;font-size:17px;margin:20px 0 36px}
+menu{margin:14px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+h2{font-size:14px;color:#91a4b6;font-weight:500;letter-spacing:1px;margin:0}
+menu button{padding:16px 15px;background:#1a2633;border:1px solid #344353;display:flex;align-items:center;gap:11px;justify-content:flex-start;border-radius:12px;font-size:16px;transition:.2s}menu svg{width:21px;height:21px;color:#9bb0c0}button:hover{background:#2a3a48}menu [aria-pressed=true]{background:#36271f;border-color:#ff8343;color:#ffa169}menu [aria-pressed=true] svg{color:inherit}
+#write{margin-top:12px;width:100%;border:1px solid #7d90a1;background:#101c28;padding:11px;border-radius:8px}
+.stage{position:relative;width:min(59%,calc((100svh - 141px)*.80));min-width:410px;aspect-ratio:4/5;flex-shrink:0}
+canvas{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:none}
+.pad{position:absolute;top:84.4%;width:23%;height:8.9%;border-radius:18px;color:transparent;background:none!important}.pad:focus-visible{outline:3px solid white}.pad:disabled{cursor:default}#drop{left:14.6%}#fire{left:38.5%}#undo{left:62.6%}
+#hint{position:absolute;bottom:0;width:100%;text-align:center;font-size:14px;color:#dbe9ee;pointer-events:none;letter-spacing:1px}
+#demo{margin-top:24px;display:flex;align-items:center;color:#adf3de;gap:8px;padding:6px 0;font-size:15px;background:none}
+#demo svg{width:18px;height:18px}
+@media(max-width:800px),(max-aspect-ratio: 4/5){
+header{height:57px}header .brand{font-size:16px}header .brand svg{width:37px;height:37px}.pill{padding:6px 10px;font-size:12px}
+main{min-height:auto;flex-direction:column;justify-content:flex-start;padding:0;gap:10px}
+aside{display:contents}.kicker,p,h2{display:none}h1{font-size:clamp(25px,7.5vw,40px);letter-spacing:1px;text-align:center;margin-top:4px}h1 span{display:inline}
+.stage{width:min(100%,52svh,490px);min-width:0;order:2}menu{display:flex;margin:2px 0 0;gap:6px;order:0}menu button{padding:8px 10px;font-size:clamp(12px,3vw,15px);border-radius:30px}menu svg{display:none}#write{width:84%;order:1;margin:0;padding:8px}#demo{order:3;margin:8px 0 0;font-size:14px}#hint{bottom:-3px;font-size:13px}
+footer{justify-content:center;font-size:12px;padding-bottom:env(safe-area-inset-bottom);height:42px}footer span:last-child{display:none}}
+</style></head>
+<body>
+<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">鼓捣星球</title>
+  <desc id="desc">由青绿、蓝色和珊瑚红模块拼成的星球，一块黄色作品模块正在被取出。</desc>
+  <defs>
+    <clipPath id="planet-clip">
+      <circle cx="246" cy="286" r="164" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#planet-clip)" transform="rotate(-12 246 286)">
+    <rect x="48" y="90" width="264" height="180" rx="48" fill="#19B8A6" />
+    <rect x="329" y="74" width="168" height="238" rx="48" fill="#4F76FF" />
+    <rect x="37" y="288" width="173" height="214" rx="44" fill="#FF625C" />
+    <rect x="228" y="288" width="291" height="222" rx="50" fill="#4F76FF" />
+  </g>
+  <rect x="344" y="75" width="88" height="88" rx="22" fill="#FFCA3A" transform="rotate(12 388 119)" />
+</svg>鼓捣星球</div>
+<button id="sound" class="pill" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>音效开</span></button></header>
+<main><aside>
+<div class="kicker">GUDAO LAB　/　001</div><h1>后悔牌<span>碎纸机</span></h1>
+<p>把纸往下拖，碎了还能再烧一把。<br>改主意了？按下「后悔」试试。</p>
+<h2>挑一张纸</h2>
+<menu id="docs"></menu><input type="text" maxlength="18" id="write" aria-label="自定义纸条" placeholder="写下想碎掉的话，最多 18 个字" hidden autocomplete="off">
+<button id="demo"><svg viewBox="0 0 24 24"><path d="M6 4l13 8-13 8z" fill="currentColor"/></svg><span>看一遍演示</span></button>
+</aside>
+<section class="stage">
+<canvas aria-label="后悔牌碎纸机，点纸张或向下拖动进纸" width="800" height="1000"></canvas>
+<button id="drop" class="pad" aria-label="碎纸"></button><button id="fire" class="pad" aria-label="点火"></button><button id="undo" class="pad" aria-label="后悔，复原纸条"></button>
+<div id="hint" role="status"></div></section></main>
+<footer><span>只处理模拟纸张，不读取或删除本机文件</span><span>大球长出品　·　鼓捣星球</span></footer>
+<script src="engine.js"></script>
+<script src="app.js"></script></body></html>

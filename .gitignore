@@ -1,0 +1,17 @@
+/checks/
+/release/
+/film/
+/desktop/assets/art.bin
+/desktop/assets/brand.ico
+/desktop/assets/base.png
+/desktop/assets/logo.png
+*.exe
+*.zip
+*.pdb
+*.log
+*.mp4
+__pycache__/
+.vs/
+.vscode/
+Thumbs.db
+.DS_Store
