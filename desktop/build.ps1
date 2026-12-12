@@ -8,7 +8,7 @@ $exe = Join-Path (Resolve-Path ../release) '后悔牌碎纸机.exe'
 if ($Stage) { $exe = Join-Path (Resolve-Path ../checks/native) 'next.exe' }
 $opts=@("/nologo","/optimize+","/codepage:65001","/platform:anycpu","/win32icon:assets/brand.ico",
 "/reference:$net\WPF\PresentationCore.dll","/reference:$net\WPF\PresentationFramework.dll","/reference:$net\WPF\WindowsBase.dll","/reference:$net\System.Xaml.dll",
-"/resource:assets/art.bin,art","/resource:assets/cut.wav,cut","/resource:assets/fire.wav,fire","/resource:assets/reverse.wav,reverse","Vault.cs","Machine.cs","Settings.cs","Recycle.cs","App.cs")
+"/resource:assets/art.bin,art","/resource:assets/cut.wav,cut","/resource:assets/fire.wav,fire","/resource:assets/reverse.wav,reverse","Vault.cs","Machine.cs","Settings.cs","SkinPicker.cs","Recycle.cs","App.cs")
 & "$net\csc.exe" "/target:winexe" "/out:$exe" @opts
 if($LASTEXITCODE){throw 'build failed'}
 if(Test-Path 'Harness.cs'){

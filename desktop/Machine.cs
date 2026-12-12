@@ -18,7 +18,19 @@ internal sealed class Machine : FrameworkElement {
     public int Theme;
     public bool Committed;
     public BitmapSource Mark { get { return Read(-2); } }
-    readonly byte[][] frames=new byte[179][];
+    readonly byte[][] frames=new byte[176+Options.Caps.Length][];
+    readonly BitmapSource[] previews=new BitmapSource[Options.Caps.Length];
+    static int Shell(int i){return i==0?-1:174+i;}
+    public BitmapSource Preview(int i) {
+        if(previews[i]!=null)return previews[i];
+        using(var stream=new MemoryStream(frames[Shell(i)+2],false)){
+            var bitmap=new BitmapImage();
+            bitmap.BeginInit(); bitmap.CacheOption=BitmapCacheOption.OnLoad;
+            bitmap.StreamSource=stream;bitmap.DecodePixelWidth=400;bitmap.EndInit();bitmap.Freeze();
+            var crop=new CroppedBitmap(bitmap,new Int32Rect(26,136,348,361));
+            crop.Freeze();previews[i]=crop;return crop;
+        }
+    }
     readonly Dictionary<int,BitmapSource> cache=new Dictionary<int,BitmapSource>();
     readonly Queue<int> recent=new Queue<int>();
     readonly Typeface bold=new Typeface(new FontFamily("Microsoft YaHei UI"),FontStyles.Normal,FontWeights.Bold,FontStretches.Normal);
@@ -62,7 +74,7 @@ internal sealed class Machine : FrameworkElement {
         bool ash=t>=5.79, burning=t>3.4&&!ash, cutting=t>0&&t<3.4;
         bool loading=DocName.Length>0 && (cutting||Reverse||Returned||Count>0);
         if(t>0&&t<2.45)c.PushTransform(new TranslateTransform(Math.Sin(91*t)*1.4,Math.Cos(69*t)*1.3));
-        c.DrawImage(Read(Theme==0?-1:174+Theme),new Rect(0,0,800,1000));
+        c.DrawImage(Read(Shell(Theme)),new Rect(0,0,800,1000));
         if(frame>0){
             c.PushClip(new RectangleGeometry(new Rect(130,552,540,267),13,13));
             c.DrawImage(Read(Math.Min(frame,174)),new Rect(130,552,540,270));

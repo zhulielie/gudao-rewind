@@ -15,19 +15,20 @@ with sync_playwright() as p:
  const m=document.createElement('canvas'),part=document.createElement('canvas');
  let a=GudaoMachine.create(m,2),c=part.getContext('2d');
  window.sprite=(i)=>{
-   if(i>=175){a=GudaoMachine.create(m,2,i-174);i=-1}
-   let sz=i===-2?[256,256]:i===-1?[1600,2000]:[756,378];
+   if(i>=175){a.setSkin(i-174);i=-1}
+   let sz=i===-2?[256,256]:i===-1?[1000,1250]:[756,378];
    part.width=sz[0];part.height=sz[1];c.imageSmoothingQuality='high';
    if(i===-2){c.drawImage(img,61,61,390,395,0,0,256,256)}
    else{
     a.draw({id:2,t:Math.max(0,i/30),desktop:true});
-    if(i===-1){c.drawImage(m,0,0)}
+    if(i===-1){c.drawImage(m,0,0,1000,1250)}
     else c.drawImage(m,260,1104,1080,540,0,0,756,378)
    }
    return part.toDataURL(i<0?'image/png':'image/jpeg',.925).split(',')[1]
  }
 }""",base64.b64encode((r/'web/logo.svg').read_bytes().replace(b'<svg ',b'<svg width="512" height="512" ',1)).decode())
- for i in range(-2,177):
+ count=pg.evaluate('GudaoMachine.skins.length')
+ for i in range(-2,174+count):
   data[i]=base64.b64decode(pg.evaluate('i=>sprite(i)',i))
  b.close()
 (dest/'logo.png').write_bytes(data[-2])

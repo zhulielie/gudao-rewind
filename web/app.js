@@ -1,5 +1,28 @@
 const $=s=>document.querySelector(s),cv=$('canvas'),api=GudaoMachine, doc=$('#docs'),entry=$('#write'),hint=$('#hint'),demo=$('#demo');
-const {draw}=api.create(cv,Math.min(2.5,Math.max(1.4,devicePixelRatio)));
+let skin=0;
+try{skin=Math.max(0,api.skins.indexOf(localStorage.getItem('gudao.rewind.skin')))}catch{}
+const {draw,setSkin}=api.create(cv,Math.min(2.5,Math.max(1.4,devicePixelRatio)),skin);
+const gallery=$('#gallery'),tiles=$('#tiles');
+function chooseSkin(i){
+ skin=i;setSkin(i);
+ try{localStorage.setItem('gudao.rewind.skin',api.skins[i])}catch{}
+ gallery.close()
+}
+$('#skin').onclick=()=>{
+ if(!tiles.children.length)api.skins.forEach((name,i)=>{
+   let b=document.createElement('button'),pic=document.createElement('canvas'),title=document.createElement('span');
+   title.textContent=name;api.thumbnail(pic,i);b.append(pic,title);
+   b.onclick=()=>chooseSkin(i);
+   b.onpointerenter=()=>setSkin(i);
+   b.onpointerleave=()=>setSkin(skin);
+   tiles.append(b)
+ });
+ Array.from(tiles.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===skin)));
+ gallery.showModal();tiles.children[skin].focus()
+};
+gallery.onclose=()=>setSkin(skin);
+$('#close-skins').onclick=()=>gallery.close();
+gallery.onclick=e=>{if(e.target===gallery)gallery.close()};
 let t=0,id=0,drag=0,move=null,pressed=-1,dt=0,swap=0,down=null,autoplay=false,queue=0,active=true,audio,source,fx;
 const pads=[$('#drop'),$('#fire'),$('#undo')];
 function noise(mode,duration) {
@@ -66,7 +89,7 @@ cv.onpointermove=e=>{
 cv.onpointerup=()=>{if(down!=null){let pushed=drag;down=null;go(0);if(move)move.at-=pushed?2.36*Math.acos(1-2*pushed/371)/Math.PI:0;drag=0}};
 cv.onpointercancel=()=>{down=null;drag=0};
 document.addEventListener('keydown',e=>{
- if(e.target.tagName==='INPUT'||e.target.tagName==='BUTTON'||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(gallery.open||e.target.tagName==='INPUT'||e.target.tagName==='BUTTON'||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='Space'){e.preventDefault();go(t===0?0:t===3.4?1:2)}
  if(e.code==='KeyZ')go(2)
 });

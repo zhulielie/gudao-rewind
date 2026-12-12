@@ -104,6 +104,14 @@ class Harness {
             test=new Gadget(root);
             Require(test.Face.Theme==1&&test.Face.Mode==FireMode.Permanent,"cap and mode persisted");
             test.Accept(Dropped(q));test.Finish();
+            var trial=test.Store.List().First();
+            for(int n=0;n<Options.Caps.Length;n++){
+                test.Wear(n);var saved=new Options(root);
+                Require(saved.Theme==n&&test.Face.Theme==n&&saved.Mode==FireMode.Permanent&&test.Face.Mode==saved.Mode
+                    &&test.Face.Time==3.4&&test.Face.DocName==Path.GetFileName(q)&&File.Exists(trial.Data)
+                    &&test.Face.Preview(n).PixelWidth>1,"skin and persistence "+n);
+            }
+            test.Wear(1);
             test.Accept(Dropped(p));test.Finish();
             var keep=test.Store.List().Last();var target=test.Store.List().First();
             test.Fire();
@@ -136,7 +144,17 @@ class Harness {
                 Console.WriteLine(Path.GetFileName(scratch));
                 bin.Close();
             }
-            test=new Gadget(root);test.Configure(0,FireMode.Preview);test.Close();
+            test=new Gadget(root);test.Configure(0,FireMode.Preview);
+            for(int n=0;n<Options.Caps.Length;n++){test.Wear(n);Snap(test.Face,"skin-"+n);}
+            test.Wear(0);
+            var gallery=new SkinPicker(null,test.Face);
+            Require(gallery.Tiles.Children.Count==Options.Caps.Length,"gallery count");
+            var body=(FrameworkElement)gallery.Content;
+            body.Measure(new Size(630,684));body.Arrange(new Rect(0,0,630,684));body.UpdateLayout();
+            var thumb=new RenderTargetBitmap(1260,1368,192,192,PixelFormats.Pbgra32);thumb.Render(body);
+            var galleryImage=new PngBitmapEncoder();galleryImage.Frames.Add(BitmapFrame.Create(thumb));
+            using(var output=File.Create(Path.Combine(dest,"picker.png")))galleryImage.Save(output);
+            gallery.Close();test.Close();
             if(args.Contains("film")){
                 var w=new Gadget(root);
                 string sample=Path.Combine(dir,"周报第38稿.txt");

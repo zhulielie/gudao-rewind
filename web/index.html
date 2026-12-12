@@ -33,6 +33,18 @@ main{min-height:auto;flex-direction:column;justify-content:flex-start;padding:0;
 aside{display:contents}.kicker,p,h2{display:none}h1{font-size:clamp(25px,7.5vw,40px);letter-spacing:1px;text-align:center;margin-top:4px}h1 span{display:inline}
 .stage{width:min(100%,52svh,490px);min-width:0;order:2}menu{display:flex;margin:2px 0 0;gap:6px;order:0}menu button{padding:8px 10px;font-size:clamp(12px,3vw,15px);border-radius:30px}menu svg{display:none}#write{width:84%;order:1;margin:0;padding:8px}#demo{order:3;margin:8px 0 0;font-size:14px}#hint{bottom:-3px;font-size:13px}
 footer{justify-content:center;font-size:12px;padding-bottom:env(safe-area-inset-bottom);height:42px}footer span:last-child{display:none}}
+.actions{display:flex;gap:9px}
+#gallery{border:1px solid #42546c;background:#101926;color:#f8fbff;width:min(636px,95vw);padding:19px;border-radius:20px;box-shadow:0 22px 68px #0009;max-height:95svh}
+#gallery::backdrop{background:#060b14bf;backdrop-filter:blur(7px)}
+#gallery .line{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;font-size:20px}
+#gallery .line button{font-size:25px;border-radius:8px;width:34px;height:34px;color:#ccdaec}
+#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#tiles button{border:2px solid #38485d;border-radius:13px;display:grid;justify-items:center;color:#f3f6fc;background:#1d283a;font-weight:600;font-size:16px;gap:5px;padding:9px 0 12px}
+#tiles button[aria-pressed=true]{border-color:#77f0d4;background:#163638;color:#99ffec}
+#tiles button[aria-pressed=true] span:before{content:"✓  "}
+#tiles button:hover,#tiles button:focus-visible{border-color:#83ffe0}
+#tiles canvas{width:auto;max-width:98%;height:auto;max-height:min(16svh,145px);object-fit:contain;pointer-events:none}
+@media(max-width:520px){#gallery{padding:10px}#tiles{gap:5px}#tiles button{font-size:13px;padding:5px 0 9px}.actions{gap:5px}.actions button{padding:7px 8px;gap:4px}header{padding:0 3vw}header .brand{letter-spacing:0;gap:3px}}
 </style></head>
 <body>
 <header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
@@ -51,7 +63,8 @@ footer{justify-content:center;font-size:12px;padding-bottom:env(safe-area-inset-
   </g>
   <rect x="344" y="75" width="88" height="88" rx="22" fill="#FFCA3A" transform="rotate(12 388 119)" />
 </svg>鼓捣星球</div>
-<button id="sound" class="pill" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>音效开</span></button></header>
+<div class="actions"><button id="skin" class="pill" aria-haspopup="dialog" aria-label="更换皮肤"><svg viewBox="0 0 24 24"><path d="M8 3Q12 9 16 3L22 7L19 12L17 11V21H7V11L5 12L2 7Z"/></svg><span>换肤</span></button>
+<button id="sound"  class="pill" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg><span>音效开</span></button></div></header>
 <main><aside>
 <div class="kicker">GUDAO LAB　/　001</div><h1>后悔牌<span>碎纸机</span></h1>
 <p>把纸往下拖，碎了还能再烧一把。<br>改主意了？按下「后悔」试试。</p>
@@ -64,5 +77,6 @@ footer{justify-content:center;font-size:12px;padding-bottom:env(safe-area-inset-
 <button id="drop" class="pad" aria-label="碎纸"></button><button id="fire" class="pad" aria-label="点火"></button><button id="undo" class="pad" aria-label="后悔，复原纸条"></button>
 <div id="hint" role="status"></div></section></main>
 <footer><span>只处理模拟纸张，不读取或删除本机文件</span><span>大球长出品　·　鼓捣星球</span></footer>
+<dialog id="gallery" aria-labelledby="skin-title"><div class="line"><strong id="skin-title">选择皮肤</strong><button aria-label="关闭" id="close-skins">×</button></div><div id="tiles"></div></dialog>
 <script src="engine.js"></script>
 <script src="app.js"></script></body></html>

@@ -39,7 +39,7 @@ internal sealed class Gadget : Window {
         Left=Math.Max(work.Left, work.Right-Width-6);
         Top=Math.Max(work.Top, work.Bottom-Height-12);
         Reload();
-        Face.ToolTip="拖入暂存，按「后悔」还原\n拖机身移动  ·  右键改顶盖颜色和点火模式";
+        Face.ToolTip="拖入暂存，按「后悔」还原\n拖机身移动  ·  右键更换皮肤和点火模式";
         ToolTipService.SetInitialShowDelay(Face,1650);
         MouseEnter+=delegate{Face.Controls=true;Face.InvalidateVisual();};
         MouseLeave+=delegate{Face.Controls=false;Face.Hover=-1;Face.InvalidateVisual();};
@@ -128,6 +128,21 @@ internal sealed class Gadget : Window {
         Face.Theme=theme;Face.Mode=mode;
         delay.Stop();clear.Stop();Face.Info="";Reload();
     }
+    internal void Wear(int skin) {
+        if(running||confirming||Face.Committed||skin==options.Theme)return;
+        options.Save(skin,options.Mode);
+        Face.Theme=skin;
+        Face.InvalidateVisual();
+    }
+    void PickSkin(){
+        if(running||confirming||Face.Committed)return;
+        var picker=new SkinPicker(this,Face);
+        bool accept=false;
+        confirming=true;
+        try{accept=picker.ShowDialog()==true;}
+        finally{confirming=false;Face.Theme=options.Theme;Face.InvalidateVisual();}
+        if(accept)try{Wear(picker.Choice);}catch(Exception ex){Error(ex);}
+    }
     internal void Fire() {
         if(running||confirming||Face.Committed)return;
         if(Face.Time!=3.4||Face.Count==0||shown==null){Tip(Face.Count==0?"先拖进一个文件":"文件还在，点后悔取回");return;}
@@ -209,7 +224,7 @@ internal sealed class Gadget : Window {
         } else {
             Item(m,"鼓捣星球  /  后悔牌碎纸机",delegate{}).IsEnabled=false;
             Submenu(m,"点火模式",Options.Modes,(int)Face.Mode,delegate(int i){Configure(Face.Theme,(FireMode)i);});
-            Submenu(m,"顶盖颜色",Options.Caps,Face.Theme,delegate(int i){Configure(i,Face.Mode);});
+            Item(m,"更换皮肤    "+Options.Caps[Face.Theme]+"  …",PickSkin);
             Item(m,"打开系统回收站",delegate{Process.Start("explorer.exe","shell:RecycleBinFolder");});
             m.Items.Add(new Separator());
             Item(m,"总在最前",delegate{Topmost=!Topmost;}).IsChecked=Topmost;

@@ -13,7 +13,7 @@ internal sealed class Options {
     public int Theme;
     public FireMode Mode;
     public static readonly string[] Modes={"只放特效","移入回收站","永久删除"};
-    public static readonly string[] Caps={"深空蓝","珍珠白","松石绿"};
+    public static readonly string[] Caps={"深空蓝","珍珠白","松石绿","樱花汽水","午夜霓虹","胡桃木","极地冰川","熊猫团子","重工黄"};
     readonly string file;
     public Options(string root) {
         file=Path.Combine(Directory.GetParent(root).FullName,"preferences-v1.txt");
