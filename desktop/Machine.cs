@@ -6,9 +6,11 @@ using System.Windows.Media.Imaging;
 using System.Reflection;
 using System.Globalization;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Windows.Threading;
 
 namespace Gudao {
-internal sealed class Machine : FrameworkElement {
+internal sealed partial class Machine : FrameworkElement {
     // All coordinates share the design grid of the original animation.
     public double Time;
     public int Count, Hover=-1;
@@ -17,6 +19,7 @@ internal sealed class Machine : FrameworkElement {
     public FireMode Mode;
     public int Theme;
     public bool Committed;
+    internal bool QuickReopen;
     public BitmapSource Mark { get { return Read(-2); } }
     readonly byte[][] frames=new byte[176+Options.Caps.Length][];
     readonly BitmapSource[] previews=new BitmapSource[Options.Caps.Length];
@@ -41,6 +44,10 @@ internal sealed class Machine : FrameworkElement {
             for (int i=0;i<frames.Length;i++)frames[i]=br.ReadBytes(br.ReadInt32());
         }
         RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        wake.Tick+=delegate{StepSmile();};
+        Loaded+=delegate{SyncSmile();};
+        IsVisibleChanged+=delegate{SyncSmile();};
+        Unloaded+=delegate{StopSmile();};
     }
     BitmapSource Read(int i) {
         BitmapSource b;
@@ -85,19 +92,157 @@ internal sealed class Machine : FrameworkElement {
         c.DrawGeometry(null,Stroke(ink,6),feed);
         c.DrawRoundedRectangle(edge,null,new Rect(345,740,110,5),2.5,2.5);
     }
-    static void Ready(DrawingContext c) {
-        var light=B("#8DF3D4");
-        c.DrawRoundedRectangle(light,null,new Rect(520,451,11,21),5.5,5.5);
-        c.DrawRoundedRectangle(light,null,new Rect(595,451,11,21),5.5,5.5);
-        c.DrawGeometry(null,Stroke(light,5),smile);
+    // Keep the idle display independent of the paper animation's clock.
+    bool Idle { get { return Stage==AppStage.None && Time==0 && Count==0 && !Over && !Returned && !Reverse && !Committed; } }
+    internal bool CanSmile { get { return Idle && Mode==FireMode.Preview && Info.Length==0; } }
+    readonly DispatcherTimer wake=new DispatcherTimer(DispatcherPriority.Background);
+    readonly Stopwatch action=new Stopwatch(),lastHello=new Stopwatch();
+    // Idle, greeting and play are separate. Only a deliberate tap advances this sequence.
+    static readonly Mood[] play={
+        Mood.Shy,Mood.Grin,Mood.Love,Mood.Wink,Mood.Cat,Mood.Tease,Mood.Laugh,Mood.Stars,
+        Mood.Shades,Mood.Sing,Mood.Peek,Mood.Wow,Mood.Dizzy,Mood.Pout,Mood.Cry,Mood.Doze
+    };
+    readonly Stopwatch quiet=new Stopwatch();
+    int tap;
+    Mood mood;
+    double expressionMs=-1;
+    bool manualStill,sleeping,automatic;
+    internal bool AfterAction;
+    internal double ReverseFrom;
+    internal bool OnDisplay(Point p) {
+        return CanSmile && new Rect(449,434,228,58).Contains(p);
     }
-    public void Draw(DrawingContext c){
+    internal Mood ChooseMood() {
+        var result=play[tap];
+        tap=(tap+1)%play.Length;
+        return result;
+    }
+    internal static Mood IdleMood(long ms) {
+        return ms>=45000?Mood.Doze:ms>=14000?Mood.Sing:Mood.Peek;
+    }
+    // Read display state only. A face cannot initiate or confirm a file operation.
+    internal Mood? Reaction {
+        get {
+            if(Stage!=AppStage.None || Mode!=FireMode.Preview || Committed || (Info.Length>0&&!Over))return null;
+            if(Over)return Mood.Peek;
+            if(Returned)return Mood.Grin;
+            if(Reverse){
+                double left=Time/Math.Max(.001,ReverseFrom);
+                return left>.72?Mood.Wow:left>.29?Mood.Dizzy:Mood.Grin;
+            }
+            if(Count<=0)return null;
+            if(Time>0 && Time<3.4)return Time<2.5?Mood.Stars:Mood.Shades;
+            if(Time>3.4 && Time<5.79)return Time<4.35?Mood.Wow:Mood.Shy;
+            if(Hover==2)return Mood.Shy;
+            if(Hover==1 && Time==3.4)return Mood.Peek;
+            if(AfterAction)return Time>=5.79?Mood.Wink:Mood.Shades;
+            return null;
+        }
+    }
+    bool Awake {
+        get {
+            if(!CanSmile || !IsVisible || !IsLoaded || !SystemParameters.ClientAreaAnimation)return false;
+            var window=Window.GetWindow(this);
+            return window!=null && window.WindowState!=WindowState.Minimized;
+        }
+    }
+    void Schedule(int ms) {
+        wake.Stop();
+        wake.Interval=TimeSpan.FromMilliseconds(ms);
+        wake.Start();
+    }
+    internal void StopSmile() {
+        wake.Stop();action.Reset();quiet.Reset();
+        expressionMs=-1;manualStill=sleeping=automatic=false;
+    }
+    internal void SyncSmile() {
+        if(!Awake){
+            if(!manualStill || !CanSmile || !IsVisible)StopSmile();
+        }else if(!wake.IsEnabled && !sleeping){
+            manualStill=false;quiet.Restart();Schedule(1450);
+        }
+    }
+    internal void Greet() {
+        if(!Awake || (lastHello.IsRunning && lastHello.ElapsedMilliseconds<1800))return;
+        Respond(sleeping?Mood.Wow:Mood.Wink);
+    }
+    internal void NextFace() {
+        if(CanSmile)Respond(ChooseMood());
+    }
+    void Respond(Mood choice) {
+        StopSmile();quiet.Restart();lastHello.Restart();
+        mood=choice;
+        if(!SystemParameters.ClientAreaAnimation){
+            manualStill=true;expressionMs=420;InvalidateVisual();return;
+        }
+        action.Restart();StepSmile();
+    }
+    void StepSmile() {
+        if(!Awake){StopSmile();InvalidateVisual();return;}
+        if(!action.IsRunning){
+            automatic=true;mood=IdleMood(quiet.ElapsedMilliseconds);action.Restart();
+        }
+        if(automatic && mood==Mood.Doze && action.ElapsedMilliseconds>=930){
+            // Hold the sleeping face with no periodic wake-ups until the next interaction.
+            wake.Stop();action.Reset();sleeping=true;expressionMs=1000;InvalidateVisual();return;
+        }
+        int wait=SampleSmile(action.Elapsed.TotalMilliseconds,mood);
+        if(wait==0){
+            action.Reset();
+            long now=quiet.ElapsedMilliseconds;
+            long next=!automatic?7500:mood==Mood.Peek?14000:45000;
+            wait=(int)Math.Max(1,next-now);
+        }
+        Schedule(wait);
+        InvalidateVisual();
+    }
+    static double Ease(double t){
+        t=Math.Max(0,Math.Min(1,t));return t*t*(3-2*t);
+    }
+    // One short accent per expression, with no redraws during the hold.
+    internal int SampleSmile(double ms,Mood choice) {
+        mood=choice;
+        expressionMs=ms>=2100?-1:ms;
+        if(expressionMs<0)return 0;
+        if(ms>=930 && ms<1850)return (int)Math.Ceiling(1850-ms);
+        return 33;
+    }
+    static readonly Brush lamp=B("#8DF3D4");
+    void Ready(DrawingContext c) {
+        double t=CanSmile?expressionMs:-1;
+        if(t<=100 || t>=2020) {
+            double blink=t<0?0:t<=100?Ease(t/90):1-Ease((t-2020)/80);
+            double w=11+7*blink,h=21-15*blink;
+            foreach(double x in new[]{525.5,600.5})
+                c.DrawRoundedRectangle(lamp,null,new Rect(x-w/2,461.5+3*blink-h/2,w,h),w/2,w/2);
+            c.PushTransform(new TranslateTransform(0,blink));
+            c.PushTransform(new ScaleTransform(1+blink*.06,1,563,467));
+            c.DrawGeometry(null,Stroke(lamp,5),smile);
+            c.Pop();c.Pop();
+        }else{
+            double k=t<280?Ease((t-100)/180):1-Ease((t-1850)/170);
+            double beat=t<340||t>930?0:Math.Sin(Math.PI*(t-340)/590);
+            c.PushTransform(new TranslateTransform(563,463+2*(1-k)));
+            c.PushTransform(new ScaleTransform(.88+.12*k,.25+.75*k));
+            c.PushOpacity(.58+.42*k);
+            DrawMood(c,mood,beat*beat);
+            c.Pop();c.Pop();c.Pop();
+        }
+    }
+    static readonly Point grabCenter=new Point(111,366);
+    void CompactLight(DrawingContext c,Mood face,double pulse,string led,string color) {
+        c.PushTransform(new TranslateTransform(501,463));
+        c.PushTransform(new ScaleTransform(.65,.76));
+        if(face==Mood.Grin)DrawRelief(c,pulse);
+        else DrawMood(c,face,pulse,true);
+        c.Pop();c.Pop();
+        Words(c,led,612,464,122,27,color);
+    }
+    void DrawFile(DrawingContext c){
         double t=Time;
         int frame=(int)Math.Round(t*30);
         bool ash=t>=5.79, burning=t>3.4&&!ash, cutting=t>0&&t<3.4;
         bool loading=DocName.Length>0 && (cutting||Reverse||Returned||Count>0);
-        if(t>0&&t<2.45)c.PushTransform(new TranslateTransform(Math.Sin(91*t)*1.4,Math.Cos(69*t)*1.3));
-        c.DrawImage(Read(Shell(Theme)),new Rect(0,0,800,1000));
         if(frame>0){
             c.PushClip(new RectangleGeometry(new Rect(130,552,540,267),13,13));
             c.DrawImage(Read(Math.Min(frame,174)),new Rect(130,552,540,270));
@@ -121,7 +266,7 @@ internal sealed class Machine : FrameworkElement {
             Words(c,Reverse||Returned?"已放回原位置":"本机暂存",0,-65,318,27,"#126C60");
             c.Pop();c.Pop();c.Pop();
         }
-        bool idle=t==0&&!loading&&!Over&&!Returned&&!Reverse&&!Committed&&Count==0;
+        bool idle=Idle;
         if(Over){
             c.DrawRoundedRectangle(B("#E3102D32"),new Pen(B("#78ffe1"),5),new Rect(126,548,548,267),24,24);
             FeedMark(c,true);
@@ -138,32 +283,56 @@ internal sealed class Machine : FrameworkElement {
         } else if(Returned) {
             Words(c,"已放回原位置",400,686,498,44,"#97ffda");
         }
-        if(Info.Length>0&&!Over) {
-            c.DrawRoundedRectangle(B("#ee192834"),null,new Rect(133,607,534,148),24,24);
-            Words(c,Info,400,682,508,31,"#ffdf94");
-        }
         if(idle && Mode==FireMode.Preview) {
             Ready(c);
         } else {
             string led=Over?"松手暂存":Reverse?"正在复原":Returned?"已放回":Committed?(Mode==FireMode.Permanent?"已删除":"已回收"):cutting?"正在碎纸":burning?"正在点火":
                 Count>0?"暂存 "+Count+" 件":Options.Modes[(int)Mode];
             var color=idle?(Mode==FireMode.Permanent?"#ff987a":"#ffc464"):(burning||cutting)?"#ffc464":"#8ff9d1";
-            c.DrawEllipse(B(color),null,new Point(471,463),6,6);
-            Words(c,led,573,464,179,29,color);
+            Mood? reaction=Reaction;
+            if(reaction.HasValue && led.Length<=7){
+                if(led.Length==7)led=led.Replace(" ","");
+                double pulse=0;
+                if(SystemParameters.ClientAreaAnimation && !Over && !Returned) {
+                    if(Reverse)pulse=Math.Sin(Math.PI*Time/Math.Max(.001,ReverseFrom));
+                    else if(cutting)pulse=.5-.5*Math.Cos(Time*5);
+                    else if(burning)pulse=.5-.5*Math.Cos((Time-3.4)*5);
+                }
+                CompactLight(c,reaction.Value,pulse,led,color);
+            } else {
+                c.DrawEllipse(B(color),null,new Point(471,463),6,6);
+                Words(c,led,573,464,179,29,color);
+            }
+        }
+    }
+    public void Draw(DrawingContext c){
+        double t=Time;
+        bool app=Stage!=AppStage.None;
+        bool shake=t>0&&t<2.45&&(!app||Stage==AppStage.Feeding||Stage==AppStage.Reversing);
+        if(shake)c.PushTransform(new TranslateTransform(Math.Sin(91*t)*1.4,Math.Cos(69*t)*1.3));
+        c.DrawImage(Read(Shell(Theme)),new Rect(0,0,800,1000));
+        if(app)DrawApplication(c);
+        else {
+            DrawFile(c);
+            if(OnGrab(grabCenter))GrabButton(c);
+        }
+        if(Info.Length>0&&(!Over||app)) {
+            c.DrawRoundedRectangle(B("#ee192834"),null,new Rect(133,607,534,148),24,24);
+            Words(c,Info,400,682,508,31,"#ffdf94");
         }
         for(int i=0;i<3;i++) {
             int x=121+i*192;
-            bool enabled=!Committed&&(i==0||(i==1?t==3.4:Count>0));
+            bool enabled=app?AppButton(i):!Committed&&(i==0||(i==1?t==3.4:Count>0||(QuickReopen&&Idle)));
             if(!enabled)c.DrawRoundedRectangle(B("#700A1216"),null,new Rect(x,851,174,66),17,17);
             if(Hover==i&&enabled)c.DrawRoundedRectangle(B("#26ffffff"),new Pen(B("#faffff"),4),new Rect(x,850,174,67),17,17);
         }
-        if(Controls&&!Over) {
+        if(Controls&&!Over&&Stage!=AppStage.Over) {
             c.DrawEllipse(B(Hover==3?"#be391c":"#EA242322"),new Pen(B("#85ffffff"),2),new Point(689,366),29,29);
             var pen=new Pen(Brushes.White,4);
             c.DrawLine(pen,new Point(679,356),new Point(699,376));c.DrawLine(pen,new Point(699,356),new Point(679,376));
         }
-        if(t>0&&t<2.45)c.Pop();
+        if(shake)c.Pop();
     }
-    protected override void OnRender(DrawingContext c){Draw(c);}
+    protected override void OnRender(DrawingContext c){SyncSmile();Draw(c);}
 }
 }

@@ -51,6 +51,7 @@ internal sealed class Vault {
     }
     public Ticket Hold(string path) {
         string full=Path.GetFullPath(path);
+        if(AppDrop.IsProgram(path)||AppDrop.IsProgram(full))throw new IOException("程序和快捷方式不能作为文件暂存。");
         if (!Path.IsPathRooted(path) || full.StartsWith(@"\\") || full.IndexOf(':',2)>=0 ||
             !String.Equals(Path.GetPathRoot(full),Path.GetPathRoot(Root),Ignore) ||
             new DriveInfo(Path.GetPathRoot(full)).DriveType!=DriveType.Fixed)
