@@ -1,0 +1,100 @@
+name: Gudao Rewind Windows build (unsigned)
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      PYTHONUTF8: '1'
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+
+      - name: Check .NET Framework, desktop and Chinese fonts
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $net = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          foreach ($file in 'csc.exe', 'System.Xaml.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\WindowsBase.dll') {
+            if (!(Test-Path -LiteralPath "$net\$file")) { throw "Missing .NET Framework component $file" }
+          }
+
+          # Keep the STA harness's off-screen WPF rendering independent of a GPU.
+          $key = 'HKCU:\Software\Microsoft\Avalon.Graphics'
+          New-Item -Path $key -Force | Out-Null
+          New-ItemProperty -Path $key -Name DisableHWAcceleration -PropertyType DWord -Value 1 -Force | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, PresentationFramework
+          $area = [System.Windows.SystemParameters]::WorkArea
+          if ($area.Width -le 20 -or $area.Height -le 60) { throw 'No usable WPF desktop work area' }
+
+          if (!(Test-Path "$env:WINDIR\Fonts\msyh.ttc")) {
+            Write-Warning 'Microsoft YaHei is missing. Check Chinese glyphs before any release.'
+            'Visual review required for Chinese font fallback. This is a test artifact.' | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+          }
+
+      - name: Install Playwright and check headless Microsoft Edge
+        run: |
+          python -m pip install --disable-pip-version-check "playwright==1.64.0"
+          if ($LASTEXITCODE) { throw 'Playwright installation failed' }
+          $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          if (!(Test-Path $edge) -and !(Test-Path "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) {
+            python -m playwright install msedge
+            if ($LASTEXITCODE) { throw 'Edge installation failed' }
+          }
+          @'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch(channel="msedge", headless=True)
+              print("Edge", browser.version)
+              browser.close()
+          '@ | python -
+
+      - name: Generate assets, compile and run the native harness
+        run: |
+          $ErrorActionPreference = 'Stop'
+          chcp.com 65001 | Out-Null
+          [Console]::OutputEncoding = $OutputEncoding = [Text.UTF8Encoding]::new($false)
+          # The root script calls desktop/build.ps1 and checks/native/verify.exe.
+          & ./build.ps1 | Tee-Object -Variable output
+          if ($LASTEXITCODE) { throw 'Build or verification failed' }
+          $passes = @($output -match '^PASS\s+')
+          if (!($passes -match '^PASS\s+gallery count$')) { throw 'Incomplete native verification' }
+
+          $exe = Get-Item -LiteralPath 'release/后悔牌碎纸机.exe'
+          if (!$exe.Length -or (Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned') {
+            throw 'Expected a non-empty unsigned executable'
+          }
+          $hash = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash
+          @(
+            '### Gudao Rewind Windows test build'
+            "- Commit $env:GITHUB_SHA"
+            "- Native checks passed $($passes.Count)"
+            "- Unsigned $($exe.Name) ($($exe.Length) bytes)"
+            "- SHA-256 $hash"
+          ) | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+
+      - name: Upload only the unsigned application
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Gudao-Rewind-Windows-unsigned-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release/后悔牌碎纸机.exe
+          if-no-files-found: error
+          retention-days: 14
