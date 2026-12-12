@@ -11,8 +11,8 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 
-[assembly: AssemblyFileVersion("1.1.1.0")]
-[assembly: AssemblyInformationalVersion("1.1.1")]
+[assembly: AssemblyFileVersion("1.1.2.0")]
+[assembly: AssemblyInformationalVersion("1.1.2")]
 
 namespace Gudao {
 internal sealed class Gadget : Window {
@@ -42,7 +42,7 @@ internal sealed class Gadget : Window {
         Left=Math.Max(work.Left, work.Right-Width-6);
         Top=Math.Max(work.Top, work.Bottom-Height-12);
         Reload();
-        Face.ToolTip="拖入暂存，按「后悔」还原\n拖机身移动  ·  右键更换皮肤和点火模式";
+        Face.ToolTip="把文件拖到机身即可暂存，按「后悔」还原。\n拖动机身可移动，右键可换肤或设置点火模式。";
         ToolTipService.SetInitialShowDelay(Face,1650);
         MouseEnter+=delegate{Face.Controls=true;Face.InvalidateVisual();};
         MouseLeave+=delegate{Face.Controls=false;Face.Hover=-1;Face.InvalidateVisual();};

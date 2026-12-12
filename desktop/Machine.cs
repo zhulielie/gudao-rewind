@@ -68,6 +68,29 @@ internal sealed class Machine : FrameworkElement {
         if(p.Y>=837&&p.Y<940 && p.X>=109 && p.X<689) return Math.Min(2,(int)((p.X-109)/192));
         return -1;
     }
+    // Etched paper and feed slot, on the same 800 x 1000 grid as the shell.
+    static readonly Geometry page=Shape("M370,725 Q361,725 361,716 L361,638 Q361,629 370,629 L415,629 L439,653 L439,716 Q439,725 430,725 Z M415,629 V645 Q415,653 423,653 H439");
+    static readonly Geometry feed=Shape("M400,660 V701 M383,685 L400,702 L417,685");
+    static readonly Geometry smile=Shape("M549,467 C555,479 571,479 577,467");
+    static Geometry Shape(string data) {
+        var g=Geometry.Parse(data);g.Freeze();return g;
+    }
+    static Pen Stroke(Brush b,double width) {
+        return new Pen(b,width){StartLineCap=PenLineCap.Round,EndLineCap=PenLineCap.Round,LineJoin=PenLineJoin.Round};
+    }
+    static void FeedMark(DrawingContext c,bool active) {
+        var edge=B(active?"#FFA3FFE1":"#888CCBCD");
+        var ink=B(active?"#FFE8FFF4":"#BC9FEADD");
+        c.DrawGeometry(B(active?"#2254ECC8":"#0C95E5E2"),Stroke(edge,4.5),page);
+        c.DrawGeometry(null,Stroke(ink,6),feed);
+        c.DrawRoundedRectangle(edge,null,new Rect(345,740,110,5),2.5,2.5);
+    }
+    static void Ready(DrawingContext c) {
+        var light=B("#8DF3D4");
+        c.DrawRoundedRectangle(light,null,new Rect(520,451,11,21),5.5,5.5);
+        c.DrawRoundedRectangle(light,null,new Rect(595,451,11,21),5.5,5.5);
+        c.DrawGeometry(null,Stroke(light,5),smile);
+    }
     public void Draw(DrawingContext c){
         double t=Time;
         int frame=(int)Math.Round(t*30);
@@ -98,20 +121,13 @@ internal sealed class Machine : FrameworkElement {
             Words(c,Reverse||Returned?"已放回原位置":"本机暂存",0,-65,318,27,"#126C60");
             c.Pop();c.Pop();c.Pop();
         }
+        bool idle=t==0&&!loading&&!Over&&!Returned&&!Reverse&&!Committed&&Count==0;
         if(Over){
-            c.DrawRoundedRectangle(B("#dd102d32"),new Pen(B("#78ffe1"),5),new Rect(126,548,548,267),24,24);
-            Words(c,"松手暂存",400,643,500,55,"#8dfcdf");
-            Words(c,"可随时按「后悔」",400,721,495,33,"#F2FFFD");
+            c.DrawRoundedRectangle(B("#E3102D32"),new Pen(B("#78ffe1"),5),new Rect(126,548,548,267),24,24);
+            FeedMark(c,true);
             c.DrawRoundedRectangle(null,new Pen(B("#7affd9"),7),new Rect(135,357,528,43),16,16);
-        } else if(t==0&&!loading) {
-            c.DrawRoundedRectangle(null,new Pen(B("#93dddc"),6),new Rect(365,606,70,52),8,8);
-            c.DrawRectangle(B("#192f39"),null,new Rect(379,599,42,29));
-            var pen=new Pen(B("#9ff6dc"),7);
-            c.DrawLine(pen,new Point(400,583),new Point(400,634));
-            c.DrawLine(pen,new Point(383,617),new Point(402,636));
-            c.DrawLine(pen,new Point(417,617),new Point(398,636));
-            Words(c,"把文件拖进来",400,707,500,44,"#FFFEF4");
-            Words(c,Mode==FireMode.Preview?"松手暂存，按「后悔」还原":"点火  ·  "+Options.Modes[(int)Mode],400,769,486,30,Mode==FireMode.Permanent?"#ffac86":"#9dd2d6",false);
+        } else if(idle) {
+            if(Info.Length==0)FeedMark(c,false);
         } else if(ash&&!Reverse) {
             Words(c,!Committed?"文件还在暂存区":Mode==FireMode.Permanent?"已永久删除":"已移入回收站",400,655,482,46,"#ffbc88");
             Words(c,!Committed?"按「后悔」放回原处":Mode==FireMode.Permanent?"无法用后悔键恢复":"可在系统回收站还原",400,726,504,32,"#fff5e6");
@@ -126,11 +142,15 @@ internal sealed class Machine : FrameworkElement {
             c.DrawRoundedRectangle(B("#ee192834"),null,new Rect(133,607,534,148),24,24);
             Words(c,Info,400,682,508,31,"#ffdf94");
         }
-        string led=Over?"松手暂存":Reverse?"正在复原":Returned?"已放回":Committed?(Mode==FireMode.Permanent?"已删除":"已回收"):cutting?"正在碎纸":burning?"正在点火":
-            Count>0?"暂存 "+Count+" 件":"等你投喂";
-        var color=(burning||cutting)?"#ffc464":"#8ff9d1";
-        c.DrawEllipse(B(color),null,new Point(471,463),6,6);
-        Words(c,led,573,464,179,29,color);
+        if(idle && Mode==FireMode.Preview) {
+            Ready(c);
+        } else {
+            string led=Over?"松手暂存":Reverse?"正在复原":Returned?"已放回":Committed?(Mode==FireMode.Permanent?"已删除":"已回收"):cutting?"正在碎纸":burning?"正在点火":
+                Count>0?"暂存 "+Count+" 件":Options.Modes[(int)Mode];
+            var color=idle?(Mode==FireMode.Permanent?"#ff987a":"#ffc464"):(burning||cutting)?"#ffc464":"#8ff9d1";
+            c.DrawEllipse(B(color),null,new Point(471,463),6,6);
+            Words(c,led,573,464,179,29,color);
+        }
         for(int i=0;i<3;i++) {
             int x=121+i*192;
             bool enabled=!Committed&&(i==0||(i==1?t==3.4:Count>0));

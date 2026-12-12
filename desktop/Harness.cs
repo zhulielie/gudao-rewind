@@ -19,6 +19,34 @@ class Harness {
         try{test();}catch(IOException){rejected=true;}
         Require(rejected,reason);
     }
+    static int TextRuns(Drawing drawing){
+        var group=drawing as DrawingGroup;
+        if(group!=null)return group.Children.Sum(d=>TextRuns(d));
+        return drawing is GlyphRunDrawing?1:0;
+    }
+    static int TextRuns(Machine face){
+        var vis=new DrawingVisual();
+        using(var c=vis.RenderOpen()){face.Draw(c);}
+        return TextRuns(vis.Drawing);
+    }
+    static void CheckDisplay(Machine face) {
+        for(int i=0;i<Options.Caps.Length;i++) {
+            face.Theme=i;
+            face.Controls=false;
+            int plain=TextRuns(face);
+            face.Controls=true;
+            Require(plain==0&&TextRuns(face)==0,"quiet idle and pointer over skin "+i);
+        }
+        face.Controls=false;face.Theme=0;
+        face.Over=true;
+        Require(TextRuns(face)>0,"drag has release prompt");
+        face.Over=false;
+        face.Mode=FireMode.RecycleBin;
+        Require(TextRuns(face)>0,"recycle mode visible at idle");
+        face.Mode=FireMode.Permanent;
+        Require(TextRuns(face)>0,"permanent mode visible at idle");
+        face.Mode=FireMode.Preview;
+    }
     static void Snap(Machine face,string name) {
         var b=new RenderTargetBitmap(1600,2000,96,96,PixelFormats.Pbgra32);
         var vis=new DrawingVisual();
@@ -26,7 +54,7 @@ class Harness {
         b.Render(vis);
         var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(b));
         using(var s=File.Create(Path.Combine(dest,name+".png")))png.Save(s);
-        if(name=="idle"||name=="held"||name=="ashes"){
+        if(name=="idle"||name=="held"||name=="ashes"||name=="over"||name=="white"||name=="green"){
             var front=new DrawingVisual();
             using(var c=front.RenderOpen()){
                 c.PushTransform(new TranslateTransform(-80,-305));
@@ -82,6 +110,7 @@ class Harness {
             File.WriteAllBytes(p,bytes);File.WriteAllText(q,"周六 08:00");
             var g=new Gadget(root);
             Require(g.AllowDrop && g.Topmost && g.AllowsTransparency,"drop enabled, topmost, transparent");
+            CheckDisplay(g.Face);
             Snap(g.Face,"idle");g.Face.Over=true;Snap(g.Face,"over");g.Face.Over=false;
             Reject(()=>g.Accept(Dropped(p,q)),"reject multiple");
             Reject(()=>g.Accept(Dropped(dir)),"reject directory");
@@ -93,6 +122,7 @@ class Harness {
             g.Close();
             g=new Gadget(root);
             Require(g.Face.Count==1&&g.Face.DocName==Path.GetFileName(p),"reopen recognizes storage");
+            Require(g.Face.Time==3.4&&TextRuns(g.Face)>=3,"reopen retains name, mode and count");
             File.WriteAllText(p,"other");
             Reject(()=>g.Undo(null),"existing name protected");
             Require(File.ReadAllText(p)=="other"&&File.ReadAllBytes(g.Store.List()[0].Data).SequenceEqual(bytes),"both contents intact");
